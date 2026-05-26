@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<meta name="theme-color" content="#191A1A">
+<title>Baked In BLR — Kitchen Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px}
+body{font-family:'DM Sans',sans-serif;background:#f5f5f7;color:#191A1A}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;background:#fff;box-shadow:0 0 40px rgba(0,0,0,0.08);position:relative}
+
+/* Header */
+.header{background:#191A1A;color:#fff;padding:20px 24px 24px;position:sticky;top:0;z-index:100}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.header h1{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700}
+.header-date{font-size:0.75rem;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:1px}
+.header-stats{display:flex;gap:12px;margin-top:16px}
+.stat-card{flex:1;background:rgba(255,255,255,0.06);border-radius:12px;padding:14px;text-align:center}
+.stat-num{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:#38B2C0;line-height:1}
+.stat-label{font-size:0.65rem;color:rgba(255,255,255,0.5);margin-top:4px;text-transform:uppercase;letter-spacing:0.5px}
+
+/* Tabs */
+.tabs{display:flex;background:#fff;border-bottom:1px solid rgba(0,0,0,0.06);padding:0 16px;gap:8px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:14px 16px;font-size:0.82rem;font-weight:600;color:#999;background:none;border:none;border-bottom:2.5px solid transparent;cursor:pointer;white-space:nowrap}
+.tab.active{color:#191A1A;border-bottom-color:#38B2C0}
+
+/* Content */
+.tab-content{display:none;padding:20px 16px 40px;animation:fadeIn .3s ease}
+.tab-content.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.section-title{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;margin-bottom:6px}
+.section-sub{font-size:0.8rem;color:#999;margin-bottom:20px}
+
+/* Order Cards */
+.order-card{background:#fff;border:1.5px solid rgba(0,0,0,0.06);border-radius:16px;padding:16px;margin-bottom:12px}
+.order-card.completed{opacity:0.5}
+.order-card.completed .order-name{text-decoration:line-through;color:#999}
+.order-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.order-name{font-weight:600;font-size:0.95rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.order-id{font-size:0.7rem;color:#999;background:#f5f5f7;padding:4px 8px;border-radius:6px;white-space:nowrap;margin-left:8px}
+.order-meta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:0.78rem;color:#999}
+.order-items{font-size:0.85rem;color:#555;line-height:1.6;margin-bottom:12px}
+.order-items strong{color:#191A1A}
+.order-bottom{display:flex;justify-content:space-between;align-items:center}
+.order-total{font-size:1.05rem;font-weight:700;color:#38B2C0}
+.order-actions{display:flex;gap:8px}
+.btn-sm{padding:8px 14px;border-radius:10px;font-size:0.75rem;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .2s}
+.btn-done{background:#E8F5E9;color:#2E7D32}
+.btn-done:hover{background:#2E7D32;color:#fff}
+.btn-wa{background:#25D366;color:#fff}
+.btn-wa:hover{background:#1DA851}
+
+/* Empty */
+.empty{text-align:center;padding:60px 20px;color:#999}
+.empty h4{font-size:1rem;font-weight:600;color:#191A1A;margin-bottom:6px}
+.empty p{font-size:0.85rem}
+
+/* Inventory */
+.inv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.inv-card{background:#fff;border:1.5px solid rgba(0,0,0,0.06);border-radius:16px;padding:16px;text-align:center}
+.inv-name{font-size:0.8rem;font-weight:600;margin-bottom:8px;color:#555}
+.inv-qty{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:#191A1A}
+.inv-qty.low{color:#E74C3C}
+.inv-qty.warn{color:#F39C12}
+.inv-controls{display:flex;justify-content:center;gap:12px;margin-top:12px}
+.inv-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(0,0,0,0.08);background:#fff;font-size:1rem;font-weight:700;color:#191A1A;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.inv-btn:hover{background:#38B2C0;color:#fff;border-color:#38B2C0}
+
+/* Delivery */
+.delivery-day{background:#fff;border:1.5px solid rgba(0,0,0,0.06);border-radius:16px;padding:16px;margin-bottom:12px}
+.delivery-day h4{font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.delivery-day h4 span{font-size:0.7rem;color:#999;font-weight:500;background:#f5f5f7;padding:4px 10px;border-radius:6px}
+.delivery-list{font-size:0.85rem;color:#555;line-height:1.8}
+.delivery-count{display:inline-block;background:#38B2C0;color:#fff;font-size:0.7rem;font-weight:700;padding:3px 8px;border-radius:6px;margin-left:6px}
+
+/* Form */
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:0.8rem;font-weight:600;color:#555;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:14px 16px;border:1.5px solid rgba(0,0,0,0.08);border-radius:12px;font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:all .2s;background:#fff}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#38B2C0;box-shadow:0 0 0 4px rgba(56,178,192,0.1)}
+.form-group textarea{min-height:80px;resize:vertical}
+.btn-add{width:100%;padding:16px;background:#191A1A;color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-add:hover{background:#38B2C0}
+
+/* Customer */
+.customer-card{display:flex;align-items:center;gap:14px;padding:14px;background:#fff;border:1.5px solid rgba(0,0,0,0.06);border-radius:14px;margin-bottom:10px}
+.customer-avatar{width:44px;height:44px;border-radius:50%;background:#E0F7FA;color:#38B2C0;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700}
+.customer-info{flex:1;min-width:0}
+.customer-info h5{font-size:0.9rem;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.customer-info p{font-size:0.75rem;color:#999}
+.customer-orders{font-size:0.8rem;font-weight:700;color:#38B2C0;white-space:nowrap}
+
+/* Summary */
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+.summary-card{background:#fff;border:1.5px solid rgba(0,0,0,0.06);border-radius:16px;padding:18px;text-align:center}
+.summary-num{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;color:#191A1A}
+.summary-label{font-size:0.7rem;color:#999;margin-top:4px;text-transform:uppercase;letter-spacing:0.5px}
+.summary-note{background:#E0F7FA;border-radius:12px;padding:16px;font-size:0.85rem;color:#191A1A;line-height:1.6}
+.summary-note strong{color:#38B2C0}
+
+/* FAB */
+.fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;background:#191A1A;color:#fff;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,0.3);z-index:200;transition:all .2s}
+.fab:hover{background:#38B2C0;transform:scale(1.1)}
+
+/* Toast */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:#191A1A;color:#fff;padding:14px 24px;border-radius:12px;font-size:0.85rem;font-weight:600;opacity:0;pointer-events:none;transition:all .3s;z-index:300}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);z-index:400;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{position:fixed;bottom:0;left:0;right:0;background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 40px;z-index:500;transform:translateY(100%);transition:transform .4s cubic-bezier(0.4,0,0.2,1);max-height:90dvh;overflow-y:auto}
+.modal.open{transform:translateY(0)}
+.modal h3{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-bottom:4px}
+.modal p{font-size:0.85rem;color:#999;margin-bottom:20px}
+.modal-close{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:#f5f5f7;display:flex;align-items:center;justify-content:center;border:none;font-size:1.2rem;color:#555;cursor:pointer}
+
+/* Search */
+.search-box{position:relative;margin-bottom:20px}
+.search-box input{width:100%;padding:14px 16px 14px 44px;border:1.5px solid rgba(0,0,0,0.08);border-radius:12px;font-size:0.9rem;outline:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M13 13l4 4'/%3E%3C/svg%3E") no-repeat 16px center}
+.search-box input:focus{border-color:#38B2C0}
+</style>
+</head>
+<body>
+<div class="app">
+
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-date">KITCHEN MANAGER</div>
+      <h1>Baked In BLR</h1>
+    </div>
+    <div style="font-size:0.75rem;color:rgba(255,255,255,0.5)" id="todayDate"></div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-card">
+      <div class="stat-num" id="statOrders">0</div>
+      <div class="stat-label">This Week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statRevenue">0</div>
+      <div class="stat-label">Revenue</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statPending">0</div>
+      <div class="stat-label">Pending</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('orders')">Orders</button>
+  <button class="tab" onclick="switchTab('inventory')">Stock</button>
+  <button class="tab" onclick="switchTab('delivery')">Delivery</button>
+  <button class="tab" onclick="switchTab('customers')">Customers</button>
+  <button class="tab" onclick="switchTab('summary')">Summary</button>
+</div>
+
+<!-- ORDERS TAB -->
+<div class="tab-content active" id="tab-orders">
+  <div class="section-title">Today's Orders</div>
+  <div class="section-sub" id="orderSub">Swipe left to mark done</div>
+  <div id="ordersList">
+    <div class="empty">
+      <h4>No orders yet</h4>
+      <p>Tap + to add your first order</p>
+    </div>
+  </div>
+</div>
+
+<!-- INVENTORY TAB -->
+<div class="tab-content" id="tab-inventory">
+  <div class="section-title">Ingredient Stock</div>
+  <div class="section-sub">Tap + / - to update</div>
+  <div class="inv-grid" id="inventoryGrid">
+    <div class="inv-card">
+      <div class="inv-name">Rice Flour</div>
+      <div class="inv-qty" id="stock-0">5</div>
+      <div class="inv-controls">
+        <button class="inv-btn" onclick="updateStock(0,-1)">−</button>
+        <button class="inv-btn" onclick="updateStock(0,1)">+</button>
+      </div>
+    </div>
+    <div class="inv-card">
+      <div class="inv-name">Almond Flour</div>
+      <div class="inv-qty" id="stock-1">3</div>
+      <div class="inv-controls">
+        <button class="inv-btn" onclick="updateStock(1,-1)">−</button>
+        <button class="inv-btn" onclick="updateStock(1,1)">+</button>
+      </div>
+    </div>
+    <div class="inv-card">
+      <div class="inv-name">Coconut Flour</div>
+      <div class="inv-qty" id="stock-2">2</div>
+      <div class="inv-controls">
+        <button class="inv-btn" onclick="updateStock(2,-1)">−</button>
+        <button class="inv-btn" onclick="updateStock(2,1)">+</button>
+      </div>
+    </div>
+    <div class="inv-card">
+      <div class="inv-name">Eggs</div>
+      <div class="inv-qty" id="stock-3">24</div>
+      <div class="inv-controls">
+        <button class="inv-btn" onclick="updateStock(3,-6)">−6</button>
+        <button class="inv-btn" onclick="updateStock(3,6)">+6</button>
+      </div>
+    </div>
+    <div class="inv-card">
+      <div class="inv-name">Butter</div>
+      <div class="inv-qty" id="stock-4">2</div>
+      <div class="inv-controls">
+        <button class="inv-btn" onclick="updateStock(4,-1)">−</button>
+        <button class="inv-btn" onclick="updateStock(4,1)">+</button>
+      </div>
+    </div>
+    <div class="inv-card">
+      <div class="inv-name">Jaggery</div>
+      <div class="inv-qty" id="stock-5">4</div>
+      <div class="inv-controls">
+        <button class="inv-btn" onclick="updateStock(5,-1)">−</button>
+        <button class="inv-btn" onclick="updateStock(5,1)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELIVERY TAB -->
+<div class="tab-content" id="tab-delivery">
+  <div class="section-title">This Week's Schedule</div>
+  <div class="section-sub">Friday delivery batches</div>
+  <div id="deliveryList">
+    <div class="empty">
+      <h4>No deliveries scheduled</h4>
+      <p>Add orders and they appear here</p>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMERS TAB -->
+<div class="tab-content" id="tab-customers">
+  <div class="section-title">Customer List</div>
+  <div class="section-sub">Tap to see order history</div>
+  <div class="search-box">
+    <input type="text" placeholder="Search by name or phone..." id="customerSearch" oninput="filterCustomers()">
+  </div>
+  <div id="customersList">
+    <div class="empty">
+      <h4>No customers yet</h4>
+      <p>Customers appear when you add orders</p>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY TAB -->
+<div class="tab-content" id="tab-summary">
+  <div class="section-title">Weekly Summary</div>
+  <div class="section-sub">Auto-updated from orders</div>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-num" id="sumOrders">0</div>
+      <div class="summary-label">Total Orders</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" id="sumRevenue">0</div>
+      <div class="summary-label">Revenue (Rs)</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" id="sumAvg">0</div>
+      <div class="summary-label">Avg Order</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" id="sumProducts">0</div>
+      <div class="summary-label">Items Sold</div>
+    </div>
+  </div>
+  <div class="summary-note" id="summaryNote">
+    Add some orders this week to see your business summary here.
+  </div>
+</div>
+
+<!-- ADD ORDER MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()"></div>
+<div class="modal" id="addModal">
+  <button class="modal-close" onclick="closeModal()">&times;</button>
+  <h3>Add New Order</h3>
+  <p>Quick entry — takes 10 seconds</p>
+  <div class="form-group">
+    <label>Customer Name</label>
+    <input type="text" id="inName" placeholder="e.g. Priya Sharma">
+  </div>
+  <div class="form-group">
+    <label>Phone (WhatsApp)</label>
+    <input type="tel" id="inPhone" placeholder="+91 98765 43210">
+  </div>
+  <div class="form-group">
+    <label>Delivery Date</label>
+    <input type="date" id="inDate">
+  </div>
+  <div class="form-group">
+    <label>Items &amp; Notes</label>
+    <textarea id="inItems" placeholder="2x Sourdough, 1x Chocolate Cake...
+Delivery: Indiranagar"></textarea>
+  </div>
+  <div class="form-group">
+    <label>Total Amount (Rs)</label>
+    <input type="number" id="inTotal" placeholder="0">
+  </div>
+  <button class="btn-add" onclick="saveOrder()">Add Order</button>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openModal()">+</button>
+
+<!-- TOAST -->
+<div class="toast" id="toast">Done</div>
+
+</div>
+</body>
+
+<script>
+// ========== DATA STORE ==========
+let orders = JSON.parse(localStorage.getItem('bib_orders')) || [
+  {id:'BIB001',name:'Priya M.',phone:'+91 98765 12340',date:'2026-05-30',items:'2x Classic Sourdough, 1x Almond Cookies',total:780,done:false},
+  {id:'BIB002',name:'Arjun K.',phone:'+91 98765 12341',date:'2026-05-30',items:'1x Multigrain Farmhouse, 1x Vegan Banana Bread',total:580,done:false},
+  {id:'BIB003',name:'Dr. Sneha',phone:'+91 98765 12342',date:'2026-06-06',items:'3x Classic Sourdough, 2x Cinnamon Rolls',total:1520,done:false},
+];
+let stock = JSON.parse(localStorage.getItem('bib_stock')) || [5,3,2,24,2,4];
+const stockNames = ['Rice Flour (kg)','Almond Flour (kg)','Coconut Flour (kg)','Eggs (pcs)','Butter (kg)','Jaggery (kg)'];
+const stockLow = [2,1,1,12,1,1];
+
+// ========== INIT ==========
+function init(){
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+  document.getElementById('inDate').value = nextFriday();
+  renderOrders();
+  renderStock();
+  renderDelivery();
+  renderCustomers();
+  updateSummary();
+  updateHeaderStats();
+}
+
+function nextFriday(){
+  const d = new Date();
+  d.setDate(d.getDate() + (5 + 7 - d.getDay()) % 7);
+  return d.toISOString().split('T')[0];
+}
+
+// ========== TABS ==========
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ========== ORDERS ==========
+function renderOrders(){
+  const list = document.getElementById('ordersList');
+  const today = new Date().toISOString().split('T')[0];
+  const todayOrders = orders.filter(o=>!o.done && o.date <= today).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  document.getElementById('orderSub').textContent = todayOrders.length + ' pending today';
+  
+  if(todayOrders.length===0){
+    list.innerHTML = `<div class="empty"><h4>All caught up!</h4><p>No pending orders for today</p></div>`;
+    return;
+  }
+  list.innerHTML = todayOrders.map((o,i)=>`
+    <div class="order-card ${o.done?'completed':''}" id="order-${i}">
+      <div class="order-header">
+        <div class="order-name">${o.name}</div>
+        <div class="order-id">${o.id}</div>
+      </div>
+      <div class="order-meta">
+        <span>📅 ${formatDate(o.date)}</span>
+        <span>📱 ${o.phone}</span>
+      </div>
+      <div class="order-items">${o.items}</div>
+      <div class="order-bottom">
+        <div class="order-total">Rs. ${o.total}</div>
+        <div class="order-actions">
+          <button class="btn-sm btn-done" onclick="toggleDone(${orders.indexOf(o)})">${o.done?'Undo':'Done'}</button>
+          <a href="https://wa.me/${o.phone.replace(/\D/g,'')}" class="btn-sm btn-wa" target="_blank">WA</a>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleDone(idx){
+  orders[idx].done = !orders[idx].done;
+  saveOrders();
+  renderOrders();
+  updateHeaderStats();
+  updateSummary();
+  showToast(orders[idx].done ? 'Order completed' : 'Order restored');
+}
+
+function formatDate(d){
+  const date = new Date(d);
+  return date.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+}
+
+// ========== STOCK ==========
+function renderStock(){
+  const grid = document.getElementById('inventoryGrid');
+  grid.innerHTML = stock.map((s,i)=>{
+    let cls = '';
+    if(s <= stockLow[i]) cls = 'low';
+    else if(s <= stockLow[i]*2) cls = 'warn';
+    const step = i===3?6:1;
+    return `
+      <div class="inv-card">
+        <div class="inv-name">${stockNames[i]}</div>
+        <div class="inv-qty ${cls}" id="stock-${i}">${s}</div>
+        <div class="inv-controls">
+          <button class="inv-btn" onclick="updateStock(${i},-${step})">−${step}</button>
+          <button class="inv-btn" onclick="updateStock(${i},+${step})">+${step}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateStock(idx,delta){
+  stock[idx] = Math.max(0, stock[idx]+delta);
+  localStorage.setItem('bib_stock',JSON.stringify(stock));
+  renderStock();
+  if(stock[idx] <= stockLow[idx]) showToast(stockNames[idx]+' running low!');
+}
+
+// ========== DELIVERY ==========
+function renderDelivery(){
+  const list = document.getElementById('deliveryList');
+  const byDate = {};
+  orders.filter(o=>!o.done).forEach(o=>{
+    if(!byDate[o.date]) byDate[o.date]=[];
+    byDate[o.date].push(o);
+  });
+  const dates = Object.keys(byDate).sort();
+  if(dates.length===0){
+    list.innerHTML = `<div class="empty"><h4>No deliveries scheduled</h4><p>Add orders and they appear here</p></div>`;
+    return;
+  }
+  list.innerHTML = dates.map(d=>`
+    <div class="delivery-day">
+      <h4>${formatDateLong(d)} <span>${byDate[d].length} orders</span></h4>
+      <div class="delivery-list">
+        ${byDate[d].map(o=>`<div><strong>${o.name}</strong> — ${o.items.split(',')[0]}...</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function formatDateLong(d){
+  const date = new Date(d);
+  return date.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+}
+
+// ========== CUSTOMERS ==========
+function renderCustomers(){
+  const list = document.getElementById('customersList');
+  const customers = {};
+  orders.forEach(o=>{
+    if(!customers[o.phone]) customers[o.phone] = {name:o.phone,orders:0,total:0};
+    customers[o.phone].name = o.name;
+    customers[o.phone].orders++;
+    customers[o.phone].total += o.total;
+  });
+  const arr = Object.values(customers).sort((a,b)=>b.total-a.total);
+  if(arr.length===0){
+    list.innerHTML = `<div class="empty"><h4>No customers yet</h4><p>Customers appear when you add orders</p></div>`;
+    return;
+  }
+  list.innerHTML = arr.map(c=>`
+    <div class="customer-card">
+      <div class="customer-avatar">${c.name.charAt(0).toUpperCase()}</div>
+      <div class="customer-info">
+        <h5>${c.name}</h5>
+        <p>${c.orders} orders · Rs. ${c.total} lifetime</p>
+      </div>
+      <div class="customer-orders">Rs. ${c.total}</div>
+    </div>
+  `).join('');
+}
+
+function filterCustomers(){
+  const q = document.getElementById('customerSearch').value.toLowerCase();
+  document.querySelectorAll('.customer-card').forEach(c=>{
+    const text = c.textContent.toLowerCase();
+    c.style.display = text.includes(q)?'flex':'none';
+  });
+}
+
+// ========== SUMMARY ==========
+function updateSummary(){
+  const active = orders.filter(o=>!o.done);
+  const totalRev = active.reduce((a,o)=>a+o.total,0);
+  const totalItems = active.reduce((a,o)=>a+(o.items.match(/x/g)||[]).length,0);
+  document.getElementById('sumOrders').textContent = active.length;
+  document.getElementById('sumRevenue').textContent = totalRev.toLocaleString('en-IN');
+  document.getElementById('sumAvg').textContent = active.length?Math.round(totalRev/active.length):0;
+  document.getElementById('sumProducts').textContent = totalItems;
+  document.getElementById('summaryNote').innerHTML = active.length
+    ? `<strong>${active.length} orders</strong> worth <strong>Rs. ${totalRev}</strong> this week. Average order value is Rs. ${active.length?Math.round(totalRev/active.length):0}. Top customer: ${getTopCustomer()}.`
+    : 'Add some orders this week to see your business summary here.';
+}
+
+function getTopCustomer(){
+  const c = {};
+  orders.forEach(o=>{ c[o.name] = (c[o.name]||0)+o.total; });
+  const top = Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+  return top?top[0]:'—';
+}
+
+function updateHeaderStats(){
+  const active = orders.filter(o=>!o.done);
+  const rev = active.reduce((a,o)=>a+o.total,0);
+  document.getElementById('statOrders').textContent = active.length;
+  document.getElementById('statRevenue').textContent = 'Rs '+ (rev>999?(rev/1000).toFixed(1)+'k':rev);
+  document.getElementById('statPending').textContent = active.filter(o=>o.date<=new Date().toISOString().split('T')[0]).length;
+}
+
+// ========== ADD ORDER ==========
+function openModal(){ document.getElementById('modalOverlay').classList.add('open'); document.getElementById('addModal').classList.add('open'); }
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); document.getElementById('addModal').classList.remove('open'); }
+
+function saveOrder(){
+  const name = document.getElementById('inName').value.trim();
+  const phone = document.getElementById('inPhone').value.trim();
+  const date = document.getElementById('inDate').value;
+  const items = document.getElementById('inItems').value.trim();
+  const total = parseInt(document.getElementById('inTotal').value)||0;
+  if(!name||!phone||!date||!items){ showToast('Fill all fields'); return; }
+  const id = 'BIB' + String(orders.length+1).padStart(3,'0');
+  orders.push({id,name,phone,date,items,total,done:false});
+  saveOrders();
+  closeModal();
+  renderOrders();
+  renderDelivery();
+  renderCustomers();
+  updateSummary();
+  updateHeaderStats();
+  showToast('Order added: '+id);
+  document.getElementById('inName').value='';
+  document.getElementById('inPhone').value='';
+  document.getElementById('inItems').value='';
+  document.getElementById('inTotal').value='';
+}
+
+function saveOrders(){ localStorage.setItem('bib_orders',JSON.stringify(orders)); }
+
+// ========== TOAST ==========
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ========== START ==========
+init();
+</script>
+</html>
